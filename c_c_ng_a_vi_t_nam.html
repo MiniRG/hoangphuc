@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cờ Cá Ngựa Việt Nam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            margin: 0;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Bàn cờ chuẩn 15x15 */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            background: #fdf6e3;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 6px #8b5a2b;
+            padding: 8px;
+            margin: 0 auto;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            width: 100%;
+            height: 100%;
+            gap: 2px;
+            position: relative;
+        }
+
+        .cell {
+            position: relative;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(8px, 1.8vw, 13px);
+            font-weight: 800;
+            user-select: none;
+        }
+
+        .path-cell {
+            background: #fffdf5;
+            border: 1.5px solid #d6c5a3;
+            border-radius: 50%;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .home-col-cell {
+            border-radius: 6px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.15);
+        }
+
+        .start-cell {
+            border-radius: 50%;
+            border-width: 2.5px;
+        }
+
+        /* Chuồng 4 màu */
+        .yard-area {
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border: 3px solid rgba(0,0,0,0.15);
+            box-shadow: inset 0 4px 12px rgba(255,255,255,0.4), inset 0 -4px 12px rgba(0,0,0,0.15);
+        }
+
+        .yard-inner {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 14%;
+            width: 72%;
+            height: 72%;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            padding: 12%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+        }
+
+        .yard-spot {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        /* Màu sắc truyền thống */
+        .c-red { background: #ef4444; }
+        .c-red-soft { background: #fee2e2; border-color: #ef4444; }
+        .c-blue { background: #3b82f6; }
+        .c-blue-soft { background: #dbeafe; border-color: #3b82f6; }
+        .c-green { background: #22c55e; }
+        .c-green-soft { background: #dcfce7; border-color: #22c55e; }
+        .c-yellow { background: #eab308; }
+        .c-yellow-soft { background: #fef9c3; border-color: #eab308; }
+
+        /* Quân cờ cá ngựa */
+        .horse-token {
+            position: absolute;
+            width: 82%;
+            height: 82%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: default;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+            z-index: 20;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.35), inset 0 2px 3px rgba(255,255,255,0.6);
+            border: 2px solid #ffffff;
+        }
+
+        .horse-token svg {
+            width: 72%;
+            height: 72%;
+            fill: white;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
+        }
+
+        .horse-token.movable {
+            cursor: pointer;
+            z-index: 40;
+            animation: pulse-horse 0.9s infinite alternate;
+            box-shadow: 0 0 0 3px #fff, 0 0 14px 4px #facc15;
+        }
+
+        .horse-token.movable:hover {
+            transform: scale(1.2) translateY(-2px);
+        }
+
+        @keyframes pulse-horse {
+            from { transform: scale(1); }
+            to { transform: scale(1.18) translateY(-3px); }
+        }
+
+        /* Xúc xắc 2D/3D */
+        .dice-box {
+            width: 64px;
+            height: 64px;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 8px 0 #cbd5e1, 0 12px 20px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 8px;
+            gap: 2px;
+            transition: transform 0.15s;
+        }
+
+        .dice-box.rolling {
+            animation: dice-shake 0.55s ease-in-out infinite;
+        }
+
+        @keyframes dice-shake {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(18deg) scale(1.1) translateY(-6px); }
+            50% { transform: rotate(-16deg) scale(1.05) translateY(0); }
+            75% { transform: rotate(12deg) scale(1.12) translateY(-4px); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        .pip {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: transparent;
+        }
+
+        .pip.show {
+            background: #1e293b;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .pip.show.red-pip {
+            background: #dc2626;
+        }
+
+        /* Nút bấm game */
+        .btn-roll {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            box-shadow: 0 5px 0 #92400e, 0 10px 20px rgba(0,0,0,0.3);
+            transition: all 0.1s;
+        }
+        .btn-roll:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .btn-roll:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #92400e;
+        }
+        .btn-roll:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.4);
+        }
+
+        /* Tâm bàn cờ */
+        .center-crown {
+            background: conic-gradient(
+                from -45deg,
+                #ef4444 0deg 90deg,
+                #3b82f6 90deg 180deg,
+                #22c55e 180deg 270deg,
+                #eab308 270deg 360deg
+            );
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.35);
+            border: 3px solid #fff;
+        }
+
+        /* Pháo giấy chiến thắng */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(720deg); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <!-- Thanh tiêu đề -->
+    <header class="w-full max-w-5xl flex items-center justify-between mb-3 px-2">
+        <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center shadow-lg text-xl">
+                🐎
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-amber-400 leading-none">
+                    Cờ Cá Ngựa
+                </h1>
+                <p class="text-[11px] sm:text-xs text-slate-300">Truyền thống Việt Nam</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btn-sound" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 transition text-lg shadow" title="Bật/Tắt âm thanh">
+                🔊
+            </button>
+            <button onclick="openSetupModal()" class="px-3.5 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 transition text-xs sm:text-sm font-semibold shadow flex items-center gap-1.5">
+                ⚙️ Cài đặt
+            </button>
+        </div>
+    </header>
+
+    <!-- Khu vực chính -->
+    <main class="w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6">
+
+        <!-- Bàn cờ -->
+        <div class="board-wrapper">
+            <div id="board" class="board-grid"></div>
+        </div>
+
+        <!-- Bảng điều khiển & trạng thái -->
+        <aside class="w-full max-w-[600px] lg:w-80 flex flex-col gap-3">
+            <!-- Thông báo lượt & trạng thái -->
+            <div id="turn-card" class="rounded-2xl p-4 bg-slate-800/90 border border-slate-700 shadow-xl transition-colors duration-300">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">Lượt hiện tại</span>
+                    <span id="extra-turn-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">
+                        +1 Lượt!
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div id="turn-dot" class="w-6 h-6 rounded-full border-2 border-white shadow-md c-red"></div>
+                    <div id="turn-name" class="text-xl font-extrabold text-white">Đỏ (Người)</div>
+                </div>
+                <div id="status-msg" class="mt-3 p-2.5 rounded-xl bg-slate-900/70 text-amber-200 text-xs sm:text-sm font-medium min-h-[44px] flex items-center">
+                    Nhấn "Tung Xúc Xắc" để bắt đầu ván đấu!
+                </div>
+            </div>
+
+            <!-- Khu vực xúc xắc -->
+            <div class="rounded-2xl p-4 bg-slate-800/90 border border-slate-700 shadow-xl flex flex-col items-center gap-4">
+                <div id="dice-container" class="flex items-center justify-center gap-4">
+                    <div id="dice-1" class="dice-box"></div>
+                    <div id="dice-2" class="dice-box hidden"></div>
+                </div>
+                <button id="btn-roll" onclick="rollDiceAction()" class="btn-roll w-full py-3.5 rounded-xl text-slate-950 font-extrabold text-base sm:text-lg tracking-wide uppercase">
+                    🎲 Tung Xúc Xắc
+                </button>
+            </div>
+
+            <!-- Bảng điểm / Tiến độ -->
+            <div class="rounded-2xl p-3.5 bg-slate-800/90 border border-slate-700 shadow-xl">
+                <h2 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2.5">Tiến độ về đích</h2>
+                <div id="scoreboard" class="grid grid-cols-2 lg:grid-cols-1 gap-2"></div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal Cài Đặt Ván Chơi -->
+    <div id="setup-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-600 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+            <h2 class="text-2xl font-extrabold text-amber-400 mb-1 flex items-center gap-2">
+                🐎 Cờ Cá Ngựa
+            </h2>
+            <p class="text-xs text-slate-300 mb-4">Thiết lập luật chơi và người chơi trước khi bắt đầu.</p>
+
+            <!-- Số người chơi -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Số người chơi</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="setPlayerCount(2)" id="pc-2" class="pc-btn py-2 rounded-xl border-2 border-slate-600 bg-slate-700 text-sm font-bold">2 Người</button>
+                    <button type="button" onclick="setPlayerCount(3)" id="pc-3" class="pc-btn py-2 rounded-xl border-2 border-slate-600 bg-slate-700 text-sm font-bold">3 Người</button>
+                    <button type="button" onclick="setPlayerCount(4)" id="pc-4" class="pc-btn py-2 rounded-xl border-2 border-amber-400 bg-amber-500/20 text-amber-300 text-sm font-bold">4 Người</button>
+                </div>
+            </div>
+
+            <!-- Chọn Người / Máy cho từng màu -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Vai trò từng đội</label>
+                <div id="roles-config" class="space-y-2"></div>
+            </div>
+
+            <!-- Tùy chọn luật -->
+            <div class="mb-5 space-y-2.5 bg-slate-900/60 p-3 rounded-xl border border-slate-700">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium">Luật xuất chuồng</span>
+                    <select id="rule-spawn" class="bg-slate-700 text-white text-xs rounded-lg px-2 py-1.5 border border-slate-600">
+                        <option value="16">Dễ (Ra 1 hoặc 6)</option>
+                        <option value="6">Chuẩn (Chỉ ra 6)</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium">Chặn đường (không nhảy qua)</span>
+                    <input id="rule-block" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded">
+                </div>
+            </div>
+
+            <button onclick="startNewGame()" class="btn-roll w-full py-3 rounded-xl text-slate-950 font-extrabold text-base uppercase">
+                Bắt Đầu Ván Mới
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Chiến Thắng -->
+    <div id="win-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-amber-400 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="text-6xl mb-3">🏆</div>
+            <h2 id="win-title" class="text-2xl font-extrabold text-amber-400 mb-2">Chúc mừng!</h2>
+            <p id="win-desc" class="text-slate-200 text-sm mb-5">Đội Đỏ đã xuất sắc đưa cả 4 quân về đích!</p>
+            <button onclick="openSetupModal()" class="btn-roll w-full py-3 rounded-xl text-slate-950 font-extrabold uppercase">
+                Chơi Ván Mới
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // CẤU HÌNH MÀU SẮC & TỌA ĐỘ BÀN CỜ 15x15 (52 Ô ĐƯỜNG ĐI)
+        // ============================================================
+        const PLAYERS_META = [
+            { id: 0, key: 'red', name: 'Đỏ', hex: '#ef4444', softClass: 'c-red-soft', bgClass: 'c-red', startIdx: 0, endIdx: 50 },
+            { id: 1, key: 'blue', name: 'Xanh dương', hex: '#3b82f6', softClass: 'c-blue-soft', bgClass: 'c-blue', startIdx: 13, endIdx: 11 },
+            { id: 2, key: 'green', name: 'Xanh lá', hex: '#22c55e', softClass: 'c-green-soft', bgClass: 'c-green', startIdx: 26, endIdx: 24 },
+            { id: 3, key: 'yellow', name: 'Vàng', hex: '#eab308', softClass: 'c-yellow-soft', bgClass: 'c-yellow', startIdx: 39, endIdx: 37 }
+        ];
+
+        // 52 ô đường chạy theo chiều kim đồng hồ (row, col từ 0 đến 14)
+        const TRACK = [
+            // Đỏ bắt đầu tại (6,1) đi sang phải
+            [6,1],[6,2],[6,3],[6,4],[6,5],
+            [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+            [0,7],[0,8],
+            // Xanh dương bắt đầu tại (1,8) đi xuống
+            [1,8],[2,8],[3,8],[4,8],[5,8],
+            [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+            [7,14],[8,14],
+            // Xanh lá bắt đầu tại (8,13) đi sang trái
+            [8,13],[8,12],[8,11],[8,10],[8,9],
+            [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+            [14,7],[14,6],
+            // Vàng bắt đầu tại (13,6) đi lên
+            [13,6],[12,6],[11,6],[10,6],[9,6],
+            [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+            [7,0],[6,0]
+        ];
+
+        // Cột về đích 1 -> 6 của từng màu
+        const HOME_PATHS = {
+            0: [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],         // Đỏ
+            1: [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],         // Xanh dương
+            2: [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],     // Xanh lá
+            3: [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]      // Vàng
+        };
+
+        // SVG Quân cờ cá ngựa
+        const HORSE_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 22H5v-2h14v2m-2-4H7v-2l2-3c-1.5-.5-3-1.5-3-3.5 0-2 1.5-3.5 3.5-3.5h.5c.8-1.8 2.5-3 4.5-3 1 0 1.5.5 1.5 1.5 0 .6-.3 1.1-.8 1.4.8.4 1.3 1.2 1.3 2.1v2c0 1.5-.5 2.5-1.5 3l2 3v2Z"/></svg>`;
+
+        // ============================================================
+        // TRẠNG THÁI GAME
+        // ============================================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        let setupPlayerCount = 4;
+        let setupIsAI = [false, true, true, true]; // Mặc định Đỏ là Người, còn lại Máy
+
+        let activePlayerIds = [0, 1, 2, 3];
+        let isAI = [false, true, true, true];
+        let ruleSpawn = '16'; // '16' = 1 hoặc 6, '6' = chỉ 6
+        let ruleBlock = true;
+
+        // Trạng thái từng quân:
+        // state: 'yard' (trong chuồng), 'track' (trên đường), 'home' (trong cột đích 1..6)
+        // steps: số bước đã đi từ điểm xuất phát (0..50 là trên đường, 51..56 là vào đích 1..6)
+        let horses = {}; // { playerId: [ {id, state, steps} ] }
+        let currentTurnIdx = 0; // index trong activePlayerIds
+        let currentDice = 0;
+        let phase = 'wait_roll'; // 'wait_roll', 'rolling', 'wait_move', 'game_over'
+        let movableHorseIds = [];
+
+        // ============================================================
+        // ÂM THANH (WEB AUDIO API)
+        // ============================================================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration, type = 'sine', vol = 0.12) {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function sfxDice() {
+            playTone(300 + Math.random() * 200, 0.06, 'triangle', 0.1);
+        }
+        function sfxMove() {
+            playTone(520, 0.09, 'sine', 0.12);
+            setTimeout(() => playTone(660, 0.09, 'sine', 0.1), 60);
+        }
+        function sfxKick() {
+            playTone(220, 0.12, 'sawtooth', 0.15);
+            setTimeout(() => playTone(140, 0.2, 'sawtooth', 0.15), 90);
+        }
+        function sfxSpawn() {
+            playTone(440, 0.1, 'triangle', 0.14);
+            setTimeout(() => playTone(554, 0.1, 'triangle', 0.14), 80);
+            setTimeout(() => playTone(659, 0.18, 'triangle', 0.14), 160);
+        }
+        function sfxWin() {
+            [523, 659, 784, 1046].forEach((f, i) => {
+                setTimeout(() => playTone(f, 0.3, 'triangle', 0.15), i * 140);
+            });
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ============================================================
+        // CÀI ĐẶT & KHỞI TẠO
+        // ============================================================
+        function setPlayerCount(n) {
+            setupPlayerCount = n;
+            document.querySelectorAll('.pc-btn').forEach(b => {
+                b.className = 'pc-btn py-2 rounded-xl border-2 border-slate-600 bg-slate-700 text-sm font-bold';
+            });
+            const activeBtn = document.getElementById(`pc-${n}`);
+            activeBtn.className = 'pc-btn py-2 rounded-xl border-2 border-amber-400 bg-amber-500/20 text-amber-300 text-sm font-bold';
+            renderRolesConfig();
+        }
+
+        function getActiveIdsForCount(n) {
+            if (n === 2) return [0, 2]; // Đỏ đối diện Xanh lá
+            if (n === 3) return [0, 1, 2];
+            return [0, 1, 2, 3];
+        }
+
+        function renderRolesConfig() {
+            const ids = getActiveIdsForCount(setupPlayerCount);
+            const container = document.getElementById('roles-config');
+            container.innerHTML = '';
+            ids.forEach(pid => {
+                const m = PLAYERS_META[pid];
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-700';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-4 h-4 rounded-full border border-white ${m.bgClass}"></span>
+                        <span class="text-sm font-bold">${m.name}</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <button type="button" onclick="setRole(${pid}, false)" class="px-2.5 py-1 rounded-lg text-xs font-bold ${!setupIsAI[pid] ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-slate-300'}">Người</button>
+                        <button type="button" onclick="setRole(${pid}, true)" class="px-2.5 py-1 rounded-lg text-xs font-bold ${setupIsAI[pid] ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-slate-300'}">Máy (AI)</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function setRole(pid, ai) {
+            setupIsAI[pid] = ai;
+            renderRolesConfig();
+        }
+
+        function openSetupModal() {
+            document.getElementById('win-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.remove('hidden');
+            renderRolesConfig();
+        }
+
+        function startNewGame() {
+            initAudio();
+            document.getElementById('setup-modal').classList.add('hidden');
+            activePlayerIds = getActiveIdsForCount(setupPlayerCount);
+            isAI = [...setupIsAI];
+            ruleSpawn = document.getElementById('rule-spawn').value;
+            ruleBlock = document.getElementById('rule-block').checked;
+
+            horses = {};
+            activePlayerIds.forEach(pid => {
+                horses[pid] = [0, 1, 2, 3].map(hid => ({
+                    id: hid,
+                    state: 'yard',
+                    steps: -1
+                }));
+            });
+
+            currentTurnIdx = 0;
+            currentDice = 0;
+            movableHorseIds = [];
+            phase = 'wait_roll';
+
+            buildBoardDOM();
+            renderDiceFace('dice-1', 6);
+            updateUI('Ván đấu mới bắt đầu! Hãy tung xúc xắc.');
+            renderHorses();
+            checkAITurn();
+        }
+
+        // ============================================================
+        // VẼ BÀN CỜ 15x15
+        // ============================================================
+        function buildBoardDOM() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            // Tạo 4 chuồng lớn ở 4 góc
+            const yards = [
+                { pid: 0, row: '1 / 7', col: '1 / 7' },
+                { pid: 1, row: '1 / 7', col: '10 / 16' },
+                { pid: 2, row: '10 / 16', col: '10 / 16' },
+                { pid: 3, row: '10 / 16', col: '1 / 7' }
+            ];
+            yards.forEach(y => {
+                const m = PLAYERS_META[y.pid];
+                const el = document.createElement('div');
+                el.className = `yard-area ${m.bgClass}`;
+                el.style.gridRow = y.row;
+                el.style.gridColumn = y.col;
+                el.innerHTML = `
+                    <div class="yard-inner">
+                        <div class="yard-spot" id="yard-${y.pid}-0"></div>
+                        <div class="yard-spot" id="yard-${y.pid}-1"></div>
+                        <div class="yard-spot" id="yard-${y.pid}-2"></div>
+                        <div class="yard-spot" id="yard-${y.pid}-3"></div>
+                    </div>
+                `;
+                board.appendChild(el);
+            });
+
+            // Tâm bàn cờ 3x3
+            const center = document.createElement('div');
+            center.className = 'center-crown';
+            center.style.gridRow = '7 / 10';
+            center.style.gridColumn = '7 / 10';
+            center.innerHTML = `<span class="text-xl sm:text-2xl drop-shadow">👑</span>`;
+            board.appendChild(center);
+
+            // 52 ô đường chạy
+            TRACK.forEach(([r, c], idx) => {
+                const cell = document.createElement('div');
+                cell.className = 'cell path-cell';
+                cell.id = `track-${idx}`;
+                cell.style.gridRow = r + 1;
+                cell.style.gridColumn = c + 1;
+
+                // Đánh dấu ô xuất chuồng
+                const starter = PLAYERS_META.find(m => m.startIdx === idx);
+                if (starter) {
+                    cell.classList.add('start-cell', starter.softClass);
+                    cell.title = `Ô xuất chuồng ${starter.name}`;
+                }
+                board.appendChild(cell);
+            });
+
+            // 4 cột về đích (1 -> 6)
+            PLAYERS_META.forEach(m => {
+                HOME_PATHS[m.id].forEach(([r, c], stepIdx) => {
+                    const cell = document.createElement('div');
+                    cell.className = `cell home-col-cell ${m.bgClass}`;
+                    cell.id = `home-${m.id}-${stepIdx + 1}`;
+                    cell.style.gridRow = r + 1;
+                    cell.style.gridColumn = c + 1;
+                    cell.textContent = stepIdx + 1;
+                    board.appendChild(cell);
+                });
+            });
+        }
+
+        function getTrackIndex(pid, steps) {
+            return (PLAYERS_META[pid].startIdx + steps) % 52;
+        }
+
+        function renderHorses() {
+            // Xóa quân cờ cũ
+            document.querySelectorAll('.horse-token').forEach(el => el.remove());
+
+            const currentPid = activePlayerIds[currentTurnIdx];
+
+            activePlayerIds.forEach(pid => {
+                const m = PLAYERS_META[pid];
+                horses[pid].forEach(h => {
+                    const token = document.createElement('div');
+                    token.className = `horse-token ${m.bgClass}`;
+                    token.innerHTML = HORSE_SVG;
+
+                    if (phase === 'wait_move' && pid === currentPid && !isAI[pid] && movableHorseIds.includes(h.id)) {
+                        token.classList.add('movable');
+                        token.onclick = (e) => {
+                            e.stopPropagation();
+                            executeMove(pid, h.id);
+                        };
+                    }
+
+                    let targetCell = null;
+                    if (h.state === 'yard') {
+                        targetCell = document.getElementById(`yard-${pid}-${h.id}`);
+                    } else if (h.state === 'track') {
+                        const tIdx = getTrackIndex(pid, h.steps);
+                        targetCell = document.getElementById(`track-${tIdx}`);
+                    } else if (h.state === 'home') {
+                        const homeNum = h.steps - 50; // 1..6
+                        targetCell = document.getElementById(`home-${pid}-${homeNum}`);
+                    }
+
+                    if (targetCell) targetCell.appendChild(token);
+                });
+            });
+        }
+
+        // ============================================================
+        // HIỆU ỨNG XÚC XẮC
+        // ============================================================
+        const DICE_PIPS = {
+            1: [4],
+            2: [0, 8],
+            3: [0, 4, 8],
+            4: [0, 2, 6, 8],
+            5: [0, 2, 4, 6, 8],
+            6: [0, 2, 3, 5, 6, 8]
+        };
+
+        function renderDiceFace(elId, value) {
+            const box = document.getElementById(elId);
+            box.innerHTML = '';
+            const active = DICE_PIPS[value] || [];
+            for (let i = 0; i < 9; i++) {
+                const pip = document.createElement('div');
+                pip.className = 'pip';
+                if (active.includes(i)) {
+                    pip.classList.add('show');
+                    if (value === 1 || value === 4) pip.classList.add('red-pip');
+                }
+                box.appendChild(pip);
+            }
+        }
+
+        // ============================================================
+        // LUẬT CHƠI & DI CHUYỂN
+        // ============================================================
+        function findHorseAtTrack(tIdx) {
+            for (const pid of activePlayerIds) {
+                for (const h of horses[pid]) {
+                    if (h.state === 'track' && getTrackIndex(pid, h.steps) === tIdx) {
+                        return { pid, horse: h };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function findHorseAtHome(pid, homeNum) {
+            return horses[pid].find(h => h.state === 'home' && (h.steps - 50) === homeNum);
+        }
+
+        function canSpawnRoll(val) {
+            if (ruleSpawn === '16') return val === 1 || val === 6;
+            return val === 6;
+        }
+
+        function getValidMoves(pid, diceVal) {
+            const valid = [];
+            horses[pid].forEach(h => {
+                if (h.state === 'yard') {
+                    if (canSpawnRoll(diceVal)) {
+                        const startIdx = PLAYERS_META[pid].startIdx;
+                        const occ = findHorseAtTrack(startIdx);
+                        if (!occ || occ.pid !== pid) {
+                            valid.push(h.id);
+                        }
+                    }
+                } else if (h.state === 'track') {
+                    const targetSteps = h.steps + diceVal;
+                    if (targetSteps <= 50) {
+                        // Vẫn ở trên đường chạy
+                        let blocked = false;
+                        if (ruleBlock) {
+                            for (let s = h.steps + 1; s < targetSteps; s++) {
+                                if (findHorseAtTrack(getTrackIndex(pid, s))) {
+                                    blocked = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!blocked) {
+                            const destOcc = findHorseAtTrack(getTrackIndex(pid, targetSteps));
+                            if (!destOcc || destOcc.pid !== pid) {
+                                valid.push(h.id);
+                            }
+                        }
+                    } else if (targetSteps <= 56) {
+                        // Vào cột về đích (1..6)
+                        let blocked = false;
+                        if (ruleBlock) {
+                            for (let s = h.steps + 1; s < targetSteps; s++) {
+                                if (s <= 50) {
+                                    if (findHorseAtTrack(getTrackIndex(pid, s))) {
+                                        blocked = true;
+                                        break;
+                                    }
+                                } else {
+                                    if (findHorseAtHome(pid, s - 50)) {
+                                        blocked = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (!blocked && !findHorseAtHome(pid, targetSteps - 50)) {
+                            valid.push(h.id);
+                        }
+                    }
+                } else if (h.state === 'home') {
+                    // Trong chuồng đích: chỉ được tiến lên nếu đúng ô trống và không vượt quá ô 6
+                    const targetSteps = h.steps + diceVal;
+                    if (targetSteps <= 56) {
+                        let blocked = false;
+                        for (let s = h.steps + 1; s <= targetSteps; s++) {
+                            if (findHorseAtHome(pid, s - 50)) {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                        if (!blocked) valid.push(h.id);
+                    }
+                }
+            });
+            return valid;
+        }
+
+        function rollDiceAction() {
+            if (phase !== 'wait_roll') return;
+            initAudio();
+            phase = 'rolling';
+            document.getElementById('btn-roll').disabled = true;
+
+            const diceEl = document.getElementById('dice-1');
+            diceEl.classList.add('rolling');
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                const tempVal = Math.floor(Math.random() * 6) + 1;
+                renderDiceFace('dice-1', tempVal);
+                sfxDice();
+                ticks++;
+                if (ticks >= 9) {
+                    clearInterval(interval);
+                    diceEl.classList.remove('rolling');
+                    currentDice = Math.floor(Math.random() * 6) + 1;
+                    renderDiceFace('dice-1', currentDice);
+                    onDiceRolled();
+                }
+            }, 65);
+        }
+
+        function onDiceRolled() {
+            const pid = activePlayerIds[currentTurnIdx];
+            const m = PLAYERS_META[pid];
+            movableHorseIds = getValidMoves(pid, currentDice);
+
+            if (movableHorseIds.length === 0) {
+                updateUI(`${m.name} tung được ${currentDice} — không có nước đi hợp lệ!`);
+                renderHorses();
+                setTimeout(() => {
+                    if (currentDice === 6) {
+                        phase = 'wait_roll';
+                        updateUI(`${m.name} tung được 6! Được thêm lượt tung.`, true);
+                        checkAITurn();
+                    } else {
+                        nextTurn();
+                    }
+                }, 1100);
+            } else {
+                phase = 'wait_move';
+                if (isAI[pid]) {
+                    updateUI(`${m.name} (Máy) tung được ${currentDice}, đang chọn quân...`);
+                    renderHorses();
+                    setTimeout(() => chooseAIMove(pid), 700);
+                } else {
+                    updateUI(`${m.name} tung được ${currentDice}. Hãy chọn quân cờ nhấp nháy!`);
+                    renderHorses();
+                }
+            }
+        }
+
+        function executeMove(pid, horseId) {
+            if (phase !== 'wait_move') return;
+            const m = PLAYERS_META[pid];
+            const h = horses[pid].find(x => x.id === horseId);
+            let msg = '';
+
+            if (h.state === 'yard') {
+                const startIdx = m.startIdx;
+                const occ = findHorseAtTrack(startIdx);
+                if (occ && occ.pid !== pid) {
+                    occ.horse.state = 'yard';
+                    occ.horse.steps = -1;
+                    sfxKick();
+                    msg = `${m.name} xuất chuồng và ĐÁ quân ${PLAYERS_META[occ.pid].name}!`;
+                } else {
+                    sfxSpawn();
+                    msg = `${m.name} xuất chuồng thành công!`;
+                }
+                h.state = 'track';
+                h.steps = 0;
+            } else if (h.state === 'track') {
+                const targetSteps = h.steps + currentDice;
+                if (targetSteps <= 50) {
+                    const destIdx = getTrackIndex(pid, targetSteps);
+                    const occ = findHorseAtTrack(destIdx);
+                    if (occ && occ.pid !== pid) {
+                        occ.horse.state = 'yard';
+                        occ.horse.steps = -1;
+                        sfxKick();
+                        msg = `${m.name} ĐÁ bay quân ${PLAYERS_META[occ.pid].name} về chuồng!`;
+                    } else {
+                        sfxMove();
+                        msg = `${m.name} di chuyển ${currentDice} bước.`;
+                    }
+                    h.steps = targetSteps;
+                } else {
+                    h.state = 'home';
+                    h.steps = targetSteps;
+                    sfxSpawn();
+                    msg = `${m.name} đã vào ô đích số ${targetSteps - 50}!`;
+                }
+            } else if (h.state === 'home') {
+                h.steps += currentDice;
+                sfxMove();
+                msg = `${m.name} tiến lên ô đích số ${h.steps - 50}!`;
+            }
+
+            movableHorseIds = [];
+            renderHorses();
+
+            // Kiểm tra chiến thắng (cả 4 quân ở ô đích 3..6 hoặc tất cả đã vào cột đích)
+            const finishedCount = horses[pid].filter(x => x.state === 'home' && x.steps >= 53).length;
+            const allInHome = horses[pid].every(x => x.state === 'home');
+            if (allInHome) {
+                phase = 'game_over';
+                sfxWin();
+                showWinModal(m);
+                updateUI(`Chúc mừng ${m.name} đã CHIẾN THẮNG!`);
+                return;
+            }
+
+            if (currentDice === 6) {
+                phase = 'wait_roll';
+                updateUI(`${msg} Được thêm lượt vì tung 6!`, true);
+                checkAITurn();
+            } else {
+                updateUI(msg);
+                setTimeout(() => nextTurn(), 650);
+            }
+        }
+
+        function nextTurn() {
+            currentTurnIdx = (currentTurnIdx + 1) % activePlayerIds.length;
+            phase = 'wait_roll';
+            const nextPid = activePlayerIds[currentTurnIdx];
+            updateUI(`Đến lượt ${PLAYERS_META[nextPid].name}!`);
+            renderHorses();
+            checkAITurn();
+        }
+
+        // ============================================================
+        // AI ĐƠN GIẢN NHƯNG THÔNG MINH
+        // ============================================================
+        function checkAITurn() {
+            const pid = activePlayerIds[currentTurnIdx];
+            if (phase === 'wait_roll' && isAI[pid]) {
+                document.getElementById('btn-roll').disabled = true;
+                setTimeout(() => {
+                    if (phase === 'wait_roll' && isAI[pid]) rollDiceAction();
+                }, 850);
+            } else if (phase === 'wait_roll') {
+                document.getElementById('btn-roll').disabled = false;
+            }
+        }
+
+        function chooseAIMove(pid) {
+            let bestId = movableHorseIds[0];
+            let bestScore = -999;
+
+            movableHorseIds.forEach(hid => {
+                const h = horses[pid].find(x => x.id === hid);
+                let score = 0;
+
+                if (h.state === 'yard') {
+                    score = 50;
+                    const occ = findHorseAtTrack(PLAYERS_META[pid].startIdx);
+                    if (occ && occ.pid !== pid) score += 80;
+                } else if (h.state === 'track') {
+                    const targetSteps = h.steps + currentDice;
+                    score = 10 + h.steps * 0.5;
+                    if (targetSteps <= 50) {
+                        const occ = findHorseAtTrack(getTrackIndex(pid, targetSteps));
+                        if (occ && occ.pid !== pid) score += 100; // Ưu tiên đá quân
+                    } else {
+                        score += 65; // Ưu tiên vào đích
+                    }
+                } else if (h.state === 'home') {
+                    score = 20 + h.steps * 0.8;
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestId = hid;
+                }
+            });
+
+            executeMove(pid, bestId);
+        }
+
+        // ============================================================
+        // CẬP NHẬT GIAO DIỆN & BẢNG ĐIỂM
+        // ============================================================
+        function updateUI(message, extraTurn = false) {
+            const pid = activePlayerIds[currentTurnIdx];
+            const m = PLAYERS_META[pid];
+
+            document.getElementById('turn-dot').className = `w-6 h-6 rounded-full border-2 border-white shadow-md ${m.bgClass}`;
+            document.getElementById('turn-name').textContent = `${m.name} ${isAI[pid] ? '(Máy)' : '(Người)'}`;
+            document.getElementById('status-msg').textContent = message;
+
+            const badge = document.getElementById('extra-turn-badge');
+            if (extraTurn) badge.classList.remove('hidden');
+            else badge.classList.add('hidden');
+
+            const rollBtn = document.getElementById('btn-roll');
+            rollBtn.disabled = !(phase === 'wait_roll' && !isAI[pid]);
+
+            // Cập nhật bảng điểm
+            const sb = document.getElementById('scoreboard');
+            sb.innerHTML = '';
+            activePlayerIds.forEach(id => {
+                const pm = PLAYERS_META[id];
+                const inHome = horses[id].filter(x => x.state === 'home').length;
+                const onTrack = horses[id].filter(x => x.state === 'track').length;
+                const isActive = id === pid;
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between px-3 py-2 rounded-xl border ${isActive ? 'bg-slate-700/80 border-amber-400' : 'bg-slate-900/50 border-slate-700/80'}`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full ${pm.bgClass} border border-white"></span>
+                        <span class="text-xs sm:text-sm font-bold">${pm.name}</span>
+                    </div>
+                    <div class="text-[11px] sm:text-xs text-slate-300 font-semibold">
+                        🐎 ${onTrack} · 🏁 <span class="text-amber-400">${inHome}/4</span>
+                    </div>
+                `;
+                sb.appendChild(row);
+            });
+        }
+
+        function showWinModal(winnerMeta) {
+            document.getElementById('win-title').textContent = `🎉 ${winnerMeta.name} Chiến Thắng!`;
+            document.getElementById('win-desc').textContent = `Chúc mừng đội ${winnerMeta.name} đã xuất sắc đưa toàn bộ 4 quân cờ về đích đầu tiên!`;
+            document.getElementById('win-modal').classList.remove('hidden');
+            spawnConfetti();
+        }
+
+        function spawnConfetti() {
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#ffffff'];
+            for (let i = 0; i < 60; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.top = -10 + 'px';
+                c.style.background = colors[Math.floor(Math.random() * colors.length)];
+                c.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+                c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 4600);
+            }
+        }
+
+        // Khởi tạo giao diện cài đặt khi tải trang
+        window.onload = () => {
+            renderDiceFace('dice-1', 6);
+            buildBoardDOM();
+            renderRolesConfig();
+        };
+    </script>
+</body>
+</html>
